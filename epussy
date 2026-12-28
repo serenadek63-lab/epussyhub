@@ -1,25 +1,65 @@
-local BACKEND = "https://epussy-backend.onrender.com"
--- VAMPAUTH is the loader script URL. Using [[ ]] so nested quotes don't break.
-local VAMPAUTH = "https://vampauth.com/v1/loaders/dd54bb5c470f78e0efa4a36bd47a7cc6.lua"
+-- epussyhub key loader — GATED
+-- The hub cannot boot until a valid key is verified in the prompt.
+-- Re-executing tears down any old prompt and old hub instance.
 
--- Both key links: Work.ink and Linkvertise. One is a Work.ink token link,
--- the other is a Linkvertise redirect link. Pick whichever the user asks for.
-local WORKINK    = "https://work.ink/3h2R/epussyhub"
+local BACKEND     = "https://epussy-backend.onrender.com"
+local VAMPAUTH    = "https://vampauth.com/v1/loaders/dd54bb5c470f78e0efa4a36bd47a7cc6.lua"
+local WORKINK     = "https://work.ink/3h2R/epussyhub"
 local LINKVERTISE = "https://direct-link.net/11570031/jEBia9CYEQU9"
 
-local Players = game:GetService("Players")
+local Players     = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
-local parentGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local lp = Players.LocalPlayer
+if not lp then
+    Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    lp = Players.LocalPlayer
+end
 
+local parentGui = lp:FindFirstChild("PlayerGui")
+local waited = 0
+while not parentGui and waited < 10 do
+    task.wait(0.1)
+    waited += 0.1
+    parentGui = lp:FindFirstChild("PlayerGui")
+end
+if not parentGui then
+    warn("[epussyhub] PlayerGui never appeared — cannot show key prompt")
+    return
+end
+
+-- ============================================================
+-- Tear down any previous prompt AND any previous hub instance
+-- ============================================================
+do
+    local oldPrompt = parentGui:FindFirstChild("KeyPrompt")
+    if oldPrompt then oldPrompt:Destroy() end
+
+    local oldHub = parentGui:FindFirstChild("epussyhub")
+    if oldHub then oldHub:Destroy() end
+
+    local getgenv = getgenv or function() return shared end
+    local existing = getgenv().epussyhub
+    if existing and existing._destroy then
+        pcall(existing._destroy)
+    end
+end
+
+-- ============================================================
+-- Build the prompt FIRST. Nothing below this block runs until
+-- Verify succeeds.
+-- ============================================================
 local gui = Instance.new("ScreenGui")
 gui.Name = "KeyPrompt"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = parentGui
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.fromOffset(340, 220)
 frame.Position = UDim2.new(0.5, -170, 0.5, -110)
 frame.BackgroundColor3 = Color3.fromRGB(15, 12, 22)
+frame.BackgroundTransparency = 0.05
 frame.BorderSizePixel = 0
 frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
@@ -85,8 +125,8 @@ local status = Instance.new("TextLabel")
 status.Size = UDim2.new(1, -20, 0, 34)
 status.Position = UDim2.new(0, 10, 0, 140)
 status.BackgroundTransparency = 1
-status.Text = ""
-status.TextColor3 = Color3.fromRGB(255, 100, 100)
+status.Text = "Paste a key from Work.ink or Linkvertise."
+status.TextColor3 = Color3.fromRGB(200, 200, 200)
 status.Font = Enum.Font.Gotham
 status.TextSize = 11
 status.TextWrapped = true
@@ -102,30 +142,16 @@ timerLbl.Font = Enum.Font.Code
 timerLbl.TextSize = 11
 timerLbl.Parent = frame
 
-local function formatTime(ms)
-    if not ms or ms <= 0 then return "expired" end
-    local s = math.floor(ms / 1000)
-    local h = math.floor(s / 3600)
-    local m = math.floor((s % 3600) / 60)
-    local sec = s % 60
-    return string.format("%dh %dm %ds", h, m, sec)
+local timerThread = nil
+local function stopTimer()
+    if timerThread then
+        pcall(task.cancel, timerThread)
+        timerThread = nil
+    end
 end
 
-workBtn.MouseButton1Click:Connect(function()
-    pcall(setclipboard, WORKINK)
-    status.Text = "Work.ink link copied. Complete it, copy your key, paste above."
-    status.TextColor3 = Color3.fromRGB(200, 200, 200)
-end)
-
-lvBtn.MouseButton1Click:Connect(function()
-    pcall(setclipboard, LINKVERTISE)
-    status.Text = "Linkvertise link copied. Complete it, copy your key, paste above."
-    status.TextColor3 = Color3.fromRGB(200, 200, 200)
-end)
-
-local timerThread = nil
 local function startTimer(key)
-    if timerThread then task.cancel(timerThread) end
+    stopTimer()
     timerThread = task.spawn(function()
         while gui.Parent do
             local ok, resp = pcall(function()
@@ -149,6 +175,18 @@ local function startTimer(key)
         end
     end)
 end
+
+workBtn.MouseButton1Click:Connect(function()
+    pcall(setclipboard, WORKINK)
+    status.Text = "Work.ink link copied. Complete it, copy your key, paste above."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+end)
+
+lvBtn.MouseButton1Click:Connect(function()
+    pcall(setclipboard, LINKVERTISE)
+    status.Text = "Linkvertise link copied. Complete it, copy your key, paste above."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+end)
 
 btn.MouseButton1Click:Connect(function()
     status.Text = "Checking..."
@@ -179,13 +217,14 @@ btn.MouseButton1Click:Connect(function()
         timerLbl.Text = "expires in " .. tostring(data.timeLeft or "?")
         startTimer(key)
         task.wait(0.5)
-        if timerThread then task.cancel(timerThread) end
+        stopTimer()
         gui:Destroy()
+        -- Only here does the hub load.
         local ok2, err = pcall(function()
             loadstring(game:HttpGet(VAMPAUTH))()
         end)
         if not ok2 then
-            warn("[epussyhub] failed to load script: " .. tostring(err))
+            warn("[epussyhub] failed to load hub: " .. tostring(err))
         end
     elseif data.reason == "expired" then
         status.Text = "Key expired. Click Work.ink or Linkvertise to renew."
