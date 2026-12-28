@@ -1,6 +1,7 @@
 local BACKEND = "https://epussy-backend.onrender.com"
 local VAMPAUTH = "https://vampauth.com/v1/loaders/dd54bb5c470f78e0efa4a36bd47a7cc6.lua"
 local LOOTLABS = "https://work.ink/3h2R/epussyhub"
+local LOOTLABS = "https://direct-link.net/11570031/jEBia9CYEQU9"
 
 local parentGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 
