@@ -1,84 +1,197 @@
 local BACKEND = "https://epussy-backend.onrender.com"
+-- VAMPAUTH is the loader script URL. Using [[ ]] so nested quotes don't break.
 local VAMPAUTH = "https://vampauth.com/v1/loaders/dd54bb5c470f78e0efa4a36bd47a7cc6.lua"
-local LOOTLABS = "https://work.ink/3h2R/epussyhub"
-local LOOTLABS = "https://direct-link.net/11570031/jEBia9CYEQU9"
 
-local parentGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+-- Both key links: Work.ink and Linkvertise. One is a Work.ink token link,
+-- the other is a Linkvertise redirect link. Pick whichever the user asks for.
+local WORKINK    = "https://work.ink/3h2R/epussyhub"
+local LINKVERTISE = "https://direct-link.net/11570031/jEBia9CYEQU9"
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local parentGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "KeyPrompt"; gui.ResetOnSpawn = false; gui.Parent = parentGui
+gui.Name = "KeyPrompt"
+gui.ResetOnSpawn = false
+gui.Parent = parentGui
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(320, 170)
-frame.Position = UDim2.new(0.5, -160, 0.5, -85)
+frame.Size = UDim2.fromOffset(340, 220)
+frame.Position = UDim2.new(0.5, -170, 0.5, -110)
 frame.BackgroundColor3 = Color3.fromRGB(15, 12, 22)
-frame.BorderSizePixel = 0; frame.Parent = gui
+frame.BorderSizePixel = 0
+frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 local stroke = Instance.new("UIStroke", frame)
-stroke.Color = Color3.fromRGB(160, 80, 255); stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(160, 80, 255)
+stroke.Thickness = 2
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 28); title.BackgroundTransparency = 1
+title.Size = UDim2.new(1, 0, 0, 28)
+title.BackgroundTransparency = 1
 title.Text = "epussyhub — Key"
 title.TextColor3 = Color3.fromRGB(240, 240, 250)
-title.Font = Enum.Font.GothamBold; title.TextSize = 14; title.Parent = frame
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.Parent = frame
 
 local box = Instance.new("TextBox")
-box.Size = UDim2.new(1, -20, 0, 28); box.Position = UDim2.new(0, 10, 0, 34)
+box.Size = UDim2.new(1, -20, 0, 28)
+box.Position = UDim2.new(0, 10, 0, 34)
 box.BackgroundColor3 = Color3.fromRGB(30, 24, 44)
 box.TextColor3 = Color3.fromRGB(220, 220, 240)
-box.PlaceholderText = "Paste your key here"; box.Text = ""
-box.Font = Enum.Font.Code; box.TextSize = 12; box.Parent = frame
+box.PlaceholderText = "Paste your key here"
+box.Text = ""
+box.Font = Enum.Font.Code
+box.TextSize = 12
+box.Parent = frame
 Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
 
-local getBtn = Instance.new("TextButton")
-getBtn.Size = UDim2.new(0.48, -15, 0, 28); getBtn.Position = UDim2.new(0, 10, 0, 68)
-getBtn.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
-getBtn.Text = "Get / Renew Key"; getBtn.TextColor3 = Color3.new(1,1,1)
-getBtn.Font = Enum.Font.GothamBold; getBtn.TextSize = 12; getBtn.Parent = frame
-Instance.new("UICorner", getBtn).CornerRadius = UDim.new(0, 6)
+local workBtn = Instance.new("TextButton")
+workBtn.Size = UDim2.new(0.48, -15, 0, 28)
+workBtn.Position = UDim2.new(0, 10, 0, 68)
+workBtn.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+workBtn.Text = "Work.ink"
+workBtn.TextColor3 = Color3.new(1, 1, 1)
+workBtn.Font = Enum.Font.GothamBold
+workBtn.TextSize = 12
+workBtn.Parent = frame
+Instance.new("UICorner", workBtn).CornerRadius = UDim.new(0, 6)
+
+local lvBtn = Instance.new("TextButton")
+lvBtn.Size = UDim2.new(0.48, -15, 0, 28)
+lvBtn.Position = UDim2.new(0.52, 0, 0, 68)
+lvBtn.BackgroundColor3 = Color3.fromRGB(220, 140, 60)
+lvBtn.Text = "Linkvertise"
+lvBtn.TextColor3 = Color3.new(1, 1, 1)
+lvBtn.Font = Enum.Font.GothamBold
+lvBtn.TextSize = 12
+lvBtn.Parent = frame
+Instance.new("UICorner", lvBtn).CornerRadius = UDim.new(0, 6)
 
 local btn = Instance.new("TextButton")
-btn.Size = UDim2.new(0.48, -15, 0, 28); btn.Position = UDim2.new(0.52, 0, 0, 68)
+btn.Size = UDim2.new(1, -20, 0, 30)
+btn.Position = UDim2.new(0, 10, 0, 104)
 btn.BackgroundColor3 = Color3.fromRGB(160, 80, 255)
-btn.Text = "Verify"; btn.TextColor3 = Color3.fromRGB(240, 240, 250)
-btn.Font = Enum.Font.GothamBold; btn.TextSize = 13; btn.Parent = frame
+btn.Text = "Verify"
+btn.TextColor3 = Color3.fromRGB(240, 240, 250)
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 13
+btn.Parent = frame
 Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
 local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -20, 0, 34); status.Position = UDim2.new(0, 10, 0, 104)
-status.BackgroundTransparency = 1; status.Text = ""
+status.Size = UDim2.new(1, -20, 0, 34)
+status.Position = UDim2.new(0, 10, 0, 140)
+status.BackgroundTransparency = 1
+status.Text = ""
 status.TextColor3 = Color3.fromRGB(255, 100, 100)
-status.Font = Enum.Font.Gotham; status.TextSize = 11
-status.TextWrapped = true; status.Parent = frame
+status.Font = Enum.Font.Gotham
+status.TextSize = 11
+status.TextWrapped = true
+status.Parent = frame
 
-getBtn.MouseButton1Click:Connect(function()
-  pcall(setclipboard, LOOTLABS)
-  status.Text = "Work.ink link copied. Complete tasks, copy your key, paste it above."
-  status.TextColor3 = Color3.fromRGB(200, 200, 200)
+local timerLbl = Instance.new("TextLabel")
+timerLbl.Size = UDim2.new(1, -20, 0, 20)
+timerLbl.Position = UDim2.new(0, 10, 0, 176)
+timerLbl.BackgroundTransparency = 1
+timerLbl.Text = ""
+timerLbl.TextColor3 = Color3.fromRGB(100, 255, 150)
+timerLbl.Font = Enum.Font.Code
+timerLbl.TextSize = 11
+timerLbl.Parent = frame
+
+local function formatTime(ms)
+    if not ms or ms <= 0 then return "expired" end
+    local s = math.floor(ms / 1000)
+    local h = math.floor(s / 3600)
+    local m = math.floor((s % 3600) / 60)
+    local sec = s % 60
+    return string.format("%dh %dm %ds", h, m, sec)
+end
+
+workBtn.MouseButton1Click:Connect(function()
+    pcall(setclipboard, WORKINK)
+    status.Text = "Work.ink link copied. Complete it, copy your key, paste above."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
 end)
 
+lvBtn.MouseButton1Click:Connect(function()
+    pcall(setclipboard, LINKVERTISE)
+    status.Text = "Linkvertise link copied. Complete it, copy your key, paste above."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+end)
+
+local timerThread = nil
+local function startTimer(key)
+    if timerThread then task.cancel(timerThread) end
+    timerThread = task.spawn(function()
+        while gui.Parent do
+            local ok, resp = pcall(function()
+                return game:HttpGet(BACKEND .. "/api/timeleft?key=" .. HttpService:UrlEncode(key))
+            end)
+            if ok and resp then
+                local dok, data = pcall(function() return HttpService:JSONDecode(resp) end)
+                if dok and type(data) == "table" and data.valid then
+                    timerLbl.Text = "expires in " .. tostring(data.timeLeft)
+                    timerLbl.TextColor3 = Color3.fromRGB(100, 255, 150)
+                else
+                    timerLbl.Text = "key expired"
+                    timerLbl.TextColor3 = Color3.fromRGB(255, 100, 100)
+                    break
+                end
+            else
+                timerLbl.Text = "timer unavailable"
+                timerLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+            end
+            task.wait(1)
+        end
+    end)
+end
+
 btn.MouseButton1Click:Connect(function()
-  status.Text = "Checking..."; status.TextColor3 = Color3.fromRGB(200, 200, 200)
-  local key = box.Text
-  if key == "" then
-    status.Text = "Paste a key first"
-    status.TextColor3 = Color3.fromRGB(255, 100, 100); return
-  end
-  local ok, resp = pcall(function() return game:HttpGet(BACKEND .. "/api/validate?key=" .. key) end)
-  if not ok then
-    status.Text = "Backend unreachable"
-    status.TextColor3 = Color3.fromRGB(255, 100, 100); return
-  end
-  if string.find(resp, '"valid":true') then
-    status.Text = "Valid! Loading..."; status.TextColor3 = Color3.fromRGB(100, 255, 150)
-    task.wait(0.5); gui:Destroy()
-    loadstring(game:HttpGet(VAMPAUTH))()
-  elseif string.find(resp, '"reason":"expired"') then
-    status.Text = "Key expired. Click 'Get / Renew Key'."
-    status.TextColor3 = Color3.fromRGB(255, 200, 100)
-  else
-    status.Text = "Invalid or already used"
-    status.TextColor3 = Color3.fromRGB(255, 100, 100)
-  end
+    status.Text = "Checking..."
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+    local key = box.Text:gsub("%s", "")
+    if key == "" then
+        status.Text = "Paste a key first"
+        status.TextColor3 = Color3.fromRGB(255, 100, 100)
+        return
+    end
+    local ok, resp = pcall(function()
+        return game:HttpGet(BACKEND .. "/api/validate?key=" .. HttpService:UrlEncode(key))
+    end)
+    if not ok or not resp then
+        status.Text = "Backend unreachable (may be cold starting — retry)"
+        status.TextColor3 = Color3.fromRGB(255, 100, 100)
+        return
+    end
+    local dok, data = pcall(function() return HttpService:JSONDecode(resp) end)
+    if not dok or type(data) ~= "table" then
+        status.Text = "Bad response from backend"
+        status.TextColor3 = Color3.fromRGB(255, 100, 100)
+        return
+    end
+    if data.valid then
+        status.Text = "Valid! Loading..."
+        status.TextColor3 = Color3.fromRGB(100, 255, 150)
+        timerLbl.Text = "expires in " .. tostring(data.timeLeft or "?")
+        startTimer(key)
+        task.wait(0.5)
+        if timerThread then task.cancel(timerThread) end
+        gui:Destroy()
+        local ok2, err = pcall(function()
+            loadstring(game:HttpGet(VAMPAUTH))()
+        end)
+        if not ok2 then
+            warn("[epussyhub] failed to load script: " .. tostring(err))
+        end
+    elseif data.reason == "expired" then
+        status.Text = "Key expired. Click Work.ink or Linkvertise to renew."
+        status.TextColor3 = Color3.fromRGB(255, 200, 100)
+    else
+        status.Text = "Invalid or already used"
+        status.TextColor3 = Color3.fromRGB(255, 100, 100)
+    end
 end)
